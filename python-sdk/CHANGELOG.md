@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/langwatch/langwatch/compare/python-sdk@v0.24.0...python-sdk@v0.24.1) (2026-06-08)
+
+
+### Bug Fixes
+
+* **deps:** close python-sdk security alerts with surgical uv bumps ([#4660](https://github.com/langwatch/langwatch/issues/4660)) ([c880c27](https://github.com/langwatch/langwatch/commit/c880c27ba3a796b272f9e3eb7501debf9a2e35e7))
+
 ## [0.24.0](https://github.com/langwatch/langwatch/compare/python-sdk@v0.23.0...python-sdk@v0.24.0) (2026-06-01)
 
 
