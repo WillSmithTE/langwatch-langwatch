@@ -3,6 +3,7 @@
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
+  cleanup,
   render,
   screen,
   waitFor,
@@ -31,6 +32,14 @@ const defaultExampleTemplates = [
     text: "An agent that uses tools to complete tasks. Test a request that requires calling multiple tools in sequence.",
   },
 ];
+
+// vitest.config.ts runs without `globals: true`, so @testing-library/react's
+// automatic per-test cleanup never registers. Without this hook every rendered
+// Chakra dialog leaks into document.body; as they accumulate, focus management
+// marks earlier ones aria-hidden and role-based queries flake on CI.
+afterEach(() => {
+  cleanup();
+});
 
 /**
  * Helper to get the dialog content element.
@@ -840,6 +849,38 @@ describe("<AICreateModal/>", () => {
       expect(within(dialog).getByText("Customer Support")).toBeInTheDocument();
       expect(within(dialog).getByText("RAG Q&A")).toBeInTheDocument();
       expect(within(dialog).getByText("Tool-calling Agent")).toBeInTheDocument();
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Regression guard for portaled-dialog leak (issue #1 / upstream #4469)
+  //
+  // The first test renders a dialog and leaves it mounted; the file-scoped
+  // afterEach(cleanup) must unmount it before the next test runs. The second
+  // test asserts the DOM started clean. Without the cleanup hook the dialog
+  // from the first test leaks into the second — deterministically failing here.
+  // ───────────────────────────────────────────────────────────────────────────
+  describe("given a dialog was rendered in a previous test", () => {
+    const props = {
+      open: true,
+      onClose: vi.fn(),
+      title: "Create new scenario",
+      exampleTemplates: defaultExampleTemplates,
+      onGenerate: vi.fn(),
+      onSkip: vi.fn(),
+    };
+
+    it("mounts a dialog (renders one open dialog)", () => {
+      render(<AICreateModal {...props} />, { wrapper: Wrapper });
+
+      const openDialogs = screen
+        .queryAllByRole("dialog")
+        .filter((d) => d.getAttribute("data-state") === "open");
+      expect(openDialogs).toHaveLength(1);
+    });
+
+    it("starts with a clean DOM in the next test (afterEach cleaned up)", () => {
+      expect(screen.queryAllByRole("dialog")).toHaveLength(0);
     });
   });
 });
